@@ -1,1 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KPMG WOC Consulting Project – Finance Track Team</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0d6efd;
+      --muted: #6c757d;
+      --bg: #f8f9fa;
+      --card: #ffffff;
+    }
+    body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background: var(--bg); }
+    header.navbar { background: linear-gradient(90deg, rgba(13,110,253,0.95), rgba(29,140,255,0.95)); }
+    .brand { color: #fff; font-weight: 700; }
+    .lead { color: var(--muted); }
+    .hero { padding: 3.5rem 1rem; color: #fff; }
+    .card { border: 0; box-shadow: 0 4px 18px rgba(16,24,40,0.06); }
+    .member .initials {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 1.25rem;
+      display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem;
+    }
+    .milestone { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary); }
+    footer { padding: 2rem 0; color: var(--muted); }
+    @media (max-width: 576px) {
+      .hero { padding: 2rem 1rem; }
+      .nav-link { color: #fff !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <header class="navbar navbar-expand-lg navbar-dark sticky-top">
+    <div class="container">
+      <a class="navbar-brand brand" href="#">KPMG WOC Project</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-controls="navMenu" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="#team">Team</a></li>
+          <li class="nav-item"><a class="nav-link" href="#problem">Problem</a></li>
+          <li class="nav-item"><a class="nav-link" href="#recommendation">Recommendation</a></li>
+          <li class="nav-item"><a class="nav-link" href="#artifacts">Artifacts</a></li>
+          <li class="nav-item"><a class="nav-link" href="#links">Prototype &amp; Deck</a></li>
+        </ul>
+      </div>
+    </div>
+  </header>
 
+  <!-- Hero -->
+  <section class="hero text-center" style="background: linear-gradient(180deg, rgba(13,110,253,0.95), rgba(13,110,253,0.85));">
+    <div class="container">
+      <h1 class="display-5 fw-bold text-white">KPMG WOC Consulting Project</h1>
+      <p class="lead text-white-50">Finance Track — University of Utah</p>
+      <p class="text-white-75">A semester-long consulting engagement: from the WOC problem found in the data to a designed, prototyped and governed solution.</p>
+    </div>
+  </section>
+
+  <main class="py-5">
+    <div class="container">
+
+      <!-- Team -->
+      <section id="team" class="mb-5">
+        <div class="row">
+          <div class="col-12 text-center mb-4">
+            <h2>Our Team</h2>
+            <p class="text-muted">Project track: Finance</p>
+          </div>
+        </div>
+        <div class="row g-4 justify-content-center">
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="card h-100 member text-center"><div class="card-body">
+              <div class="initials">DH</div>
+              <h6 class="mb-1">Dan Hedrick</h6>
+              <small class="text-muted">Team Member</small>
+            </div></div>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="card h-100 member text-center"><div class="card-body">
+              <div class="initials">RS</div>
+              <h6 class="mb-1">Reid Salyers</h6>
+              <small class="text-muted">Team Member</small>
+            </div></div>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="card h-100 member text-center"><div class="card-body">
+              <div class="initials">MH</div>
+              <h6 class="mb-1">Mac Harrington</h6>
+              <small class="text-muted">Team Member</small>
+            </div></div>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="card h-100 member text-center"><div class="card-body">
+              <div class="initials">MH</div>
+              <h6 class="mb-1">Maisy Hemmesch</h6>
+              <small class="text-muted">Team Member</small>
+            </div></div>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="card h-100 member text-center"><div class="card-body">
+              <div class="initials">MP</div>
+              <h6 class="mb-1">Miguel Paraco Rojas</h6>
+              <small class="text-muted">Team Member</small>
+            </div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Problem -->
+      <section id="problem" class="mb-5">
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <h2>Problem Statement</h2>
+            <p class="lead">[Describe the WOC problem in 2–4 sentences: what is going wrong, who it affects, and what your data showed — e.g., the key metric or trend you found in the Tableau dashboard.]</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recommendation -->
+      <section id="recommendation" class="mb-5">
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <h2>Our Recommendation</h2>
+            <p class="lead">[Summarize your recommendation in 2–3 sentences: the solution you designed, the AI/CRM/automation opportunity it uses, and the expected business impact.]</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Artifacts -->
+      <section id="artifacts" class="mb-5">
+        <div class="row">
+          <div class="col-12 text-center mb-4">
+            <h2>Project Artifacts</h2>
+            <p class="text-muted">Built progressively across the semester — one milestone at a time.</p>
+          </div>
+        </div>
+        <div class="row g-4">
+          <div class="col-md-6 col-lg-4">
+            <div class="card h-100"><div class="card-body">
+              <div class="milestone">Proposal</div>
+              <h5 class="card-title">Project Proposal</h5>
+              <p class="card-text text-muted">Initial scope and approach for the engagement.</p>
+              <a href="https://uofutah-my.sharepoint.com/:w:/g/personal/u0977747_umail_utah_edu/IQC4CWU_6hzURIskhyaeIdUPAXPPdFUh8Vfi2mx_EVSWrvA?e=7i8x7l" class="btn btn-sm btn-primary" target="_blank" rel="noopener">View Proposal</a>
+            </div></div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="card h-100"><div class="card-body">
+              <div class="milestone">Milestone 1</div>
+              <h5 class="card-title">Data Dashboard</h5>
+              <p class="card-text text-muted">Tableau dashboard that surfaced the WOC problem in the data.</p>
+              <a href="01-data-dashboard/" class="btn btn-sm btn-outline-primary">View Folder</a>
+            </div></div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="card h-100"><div class="card-body">
+              <div class="milestone">Milestone 2</div>
+              <h5 class="card-title">Database Schema</h5>
+              <p class="card-text text-muted">SQL schema for the data behind the solution.</p>
+              <a href="02-database-schema/" class="btn btn-sm btn-outline-primary">View Folder</a>
+            </div></div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="card h-100"><div class="card-body">
+              <div class="milestone">Milestone 3</div>
+              <h5 class="card-title">Wix Site</h5>
+              <p class="card-text text-muted">Screenshots of the customer-facing process and solution design.</p>
+              <a href="03-wix-site/" class="btn btn-sm btn-outline-primary">View Folder</a>
+            </div></div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="card h-100"><div class="card-body">
+              <div class="milestone">Milestone 4</div>
+              <h5 class="card-title">Risk Register</h5>
+              <p class="card-text text-muted">Cybersecurity, privacy and governance risks with mitigations.</p>
+              <a href="04-risk-register/" class="btn btn-sm btn-outline-primary">View Folder</a>
+            </div></div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="card h-100"><div class="card-body">
+              <div class="milestone">Milestone 5</div>
+              <h5 class="card-title">Vibe-Coded Prototype</h5>
+              <p class="card-text text-muted">Working prototype of the recommended solution.</p>
+              <a href="05-vibe-coded-prototype/" class="btn btn-sm btn-outline-primary">View Folder</a>
+            </div></div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="card h-100"><div class="card-body">
+              <div class="milestone">Milestone 6</div>
+              <h5 class="card-title">Implementation Plan</h5>
+              <p class="card-text text-muted">Phased rollout roadmap with owners and timeline.</p>
+              <a href="06-implementation-plan/" class="btn btn-sm btn-outline-primary">View Folder</a>
+            </div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Links -->
+      <section id="links" class="mb-5">
+        <div class="row justify-content-center">
+          <div class="col-lg-6 text-center">
+            <h2>Prototype &amp; Presentation</h2>
+            <div class="d-flex gap-3 justify-content-center mt-3 flex-wrap">
+              <a href="#" class="btn btn-primary" target="_blank" rel="noopener">Open Prototype</a>
+              <a href="#" class="btn btn-outline-primary" target="_blank" rel="noopener">View Final Presentation</a>
+            </div>
+            <p class="text-muted mt-3 mb-0"><small>Replace the two <code>href="#"</code> links with your real URLs.</small></p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="text-center">
+    <div class="container">
+      <small>&copy; 2026 Dan Hedrick, Reid Salyers, Mac Harrington, Maisy Hemmesch, Miguel Paraco Rojas · University of Utah</small>
+    </div>
+  </footer>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
