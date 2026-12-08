@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- ============================================================
+       META & STYLESHEETS
+       Version 3 (further improved process):
+         Draft 2 FEATURE 1 - Online appointment request form with validation
+         Draft 2 FEATURE 2 - Front desk appointment request tracker
+         ★ DRAFT 3 FEATURE A - Interactive booking calendar (replaces the
+           date/time fields in the request form)
+         ★ DRAFT 3 FEATURE B - Appointment status modal with progress bar
+           and reminder message preview
+       Phone scheduling from Version 1 is still offered.
+       ============================================================ -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Front Range Family Health Clinic - Request a primary care appointment online or by phone.">
+  <title>Front Range Family Health Clinic | Appointment Scheduling</title>
+
+  <!-- Bootstrap 5 CSS (CDN) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons (CDN) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <!-- ============================================================
+       CUSTOM STYLES
+       ============================================================ -->
+  <style>
+    :root {
+      --clinic-primary: #1f6f78;   /* teal - calm, medical */
+      --clinic-dark:    #16494f;
+      --clinic-light:   #e8f3f4;
+      --clinic-accent:  #f2a541;   /* warm amber for highlights */
+    }
+
+    body {
+      font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #2b2b2b;
+    }
+
+    /* Offset anchor links so the fixed navbar doesn't cover section titles */
+    section { scroll-margin-top: 72px; }
+
+    /* Navbar */
+    .navbar { background-color: var(--clinic-primary); }
+    .navbar-brand { font-weight: 700; }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, var(--clinic-dark), var(--clinic-primary));
+      color: #fff;
+      padding: 7rem 0 5rem;
+    }
+    .hero .lead { opacity: 0.95; }
+    .phone-big {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #fff;
+      text-decoration: none;
+    }
+    .phone-big:hover { color: var(--clinic-accent); }
+
+    /* Section headings */
+    .section-title {
+      color: var(--clinic-dark);
+      font-weight: 700;
+    }
+    .section-title::after {
+      content: "";
+      display: block;
+      width: 60px;
+      height: 4px;
+      margin-top: .5rem;
+      background: var(--clinic-accent);
+      border-radius: 2px;
+    }
+    .text-center .section-title::after { margin-left: auto; margin-right: auto; }
+
+    .bg-clinic-light { background-color: var(--clinic-light); }
+
+    /* Buttons in clinic colors */
+    .btn-clinic {
+      background-color: var(--clinic-accent);
+      border-color: var(--clinic-accent);
+      color: #1c2b2d;
+      font-weight: 600;
+    }
+    .btn-clinic:hover { background-color: #e0932d; border-color: #e0932d; color: #1c2b2d; }
+
+    /* User role cards */
+    .role-card { border: none; border-top: 4px solid var(--clinic-primary); }
+    .role-icon { font-size: 2rem; color: var(--clinic-primary); }
+
+    /* Step numbers in the process list */
+    .step-num {
+      flex: 0 0 2.25rem;
+      height: 2.25rem;
+      border-radius: 50%;
+      background: var(--clinic-primary);
+      color: #fff;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .step-num.old { background: #8a9a9c; }
+
+    /* "NEW" label used to flag version 2 features on the page */
+    .badge-new {
+      background: var(--clinic-accent);
+      color: #1c2b2d;
+      font-size: .7rem;
+      vertical-align: middle;
+    }
+
+    /* NEW FEATURE 1: request form card */
+    .form-card { border: none; border-top: 4px solid var(--clinic-accent); }
+    .required::after { content: " *"; color: #c0392b; }
+
+    /* NEW FEATURE 2: tracker table */
+    .tracker-table td, .tracker-table th { vertical-align: middle; }
+    .tracker-table tr.row-new { animation: flash 2.5s ease-out; }
+    @keyframes flash { from { background-color: #fff3cd; } to { background-color: transparent; } }
+    .status-select { min-width: 130px; }
+    .stat-card { border: none; border-left: 4px solid var(--clinic-primary); }
+    .tracker-table tbody tr { cursor: pointer; }
+
+    /* ★ DRAFT 3 FEATURE A: booking calendar ★ */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+    .cal-dow {
+      text-align: center;
+      font-size: .75rem;
+      font-weight: 600;
+      color: #6c757d;
+      padding-bottom: 2px;
+    }
+    .cal-day {
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      background: #fff;
+      min-height: 52px;
+      padding: 4px 2px;
+      font-size: .9rem;
+      text-align: center;
+      line-height: 1.1;
+    }
+    .cal-day .open-count { display: block; font-size: .65rem; color: var(--clinic-primary); margin-top: 3px; }
+    .cal-day:not(:disabled):hover { border-color: var(--clinic-primary); background: var(--clinic-light); }
+    .cal-day:disabled { background: #f1f3f4; color: #adb5bd; cursor: not-allowed; }
+    .cal-day.full .open-count { color: #c0392b; }
+    .cal-day.today { font-weight: 700; }
+    .cal-day.selected { background: var(--clinic-primary); color: #fff; border-color: var(--clinic-primary); }
+    .cal-day.selected .open-count { color: #fff; }
+    .cal-blank { min-height: 52px; }
+
+    .slot-btn { min-width: 92px; }
+    .slot-btn.open { border: 1px solid var(--clinic-primary); color: var(--clinic-primary); background: #fff; }
+    .slot-btn.open:hover { background: var(--clinic-light); }
+    .slot-btn.picked { background: var(--clinic-primary); border-color: var(--clinic-primary); color: #fff; }
+    .slot-btn.booked {
+      background: #e9ecef;
+      color: #9aa3a6;
+      border-color: #dee2e6;
+      text-decoration: line-through;
+      cursor: not-allowed;
+    }
+    .legend-swatch {
+      display: inline-block; width: 14px; height: 14px; border-radius: 3px;
+      vertical-align: -2px; margin-right: 4px; border: 1px solid #ced4da;
+    }
+    #calendarBox.is-invalid { border-color: #dc3545 !important; }
+
+    /* ★ DRAFT 3 FEATURE B: status modal progress steps ★ */
+    .progress-steps { display: flex; justify-content: space-between; margin-top: .5rem; }
+    .progress-steps .pstep { flex: 1; text-align: center; font-size: .8rem; color: #adb5bd; }
+    .progress-steps .pstep.done { color: var(--clinic-dark); font-weight: 600; }
+    .progress-steps .pstep i { display: block; font-size: 1.3rem; }
+    .reminder-preview {
+      background: #f8f9fa;
+      border-left: 4px solid var(--clinic-accent);
+      white-space: pre-line;
+      font-size: .9rem;
+    }
+
+    /* Footer */
+    footer { background-color: #1c2b2d; color: #cfd8d9; }
+    footer a { color: #cfd8d9; text-decoration: none; }
+    footer a:hover { color: var(--clinic-accent); }
+    .social a { font-size: 1.4rem; margin-right: .75rem; }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       1. NAVIGATION BAR
+       Version 2 adds "Request Appointment" and "Staff Tracker" links
+       ============================================================ -->
+  <nav class="navbar navbar-expand-lg navbar-dark fixed-top shadow-sm">
+    <div class="container">
+      <a class="navbar-brand" href="#home">
+        <i class="bi bi-heart-pulse-fill me-1"></i> Front Range Family Health
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+              data-bs-target="#mainNav" aria-controls="mainNav"
+              aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="#home">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="#request">Request Appointment</a></li>
+          <li class="nav-item"><a class="nav-link" href="#tracker">Staff Tracker</a></li>
+          <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ============================================================
+       2. HERO SECTION
+       Version 2: adds a "Request Online" button next to the phone number
+       ============================================================ -->
+  <header id="home" class="hero">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+          <h1 class="display-5 fw-bold">Front Range Family Health Clinic</h1>
+          <p class="lead mt-3">
+            Compassionate primary care for children, adults, and seniors in
+            Loveland, Colorado. From annual physicals and sick visits to
+            chronic condition management, our team is here for your whole family.
+          </p>
+          <p class="mb-4">
+            <strong>How to schedule:</strong> Request an appointment online any time,
+            day or night, or call our front desk during regular office hours.
+          </p>
+
+          <!-- NEW: online request call-to-action -->
+          <div class="d-flex flex-wrap align-items-center gap-3">
+            <a href="#request" class="btn btn-clinic btn-lg">
+              <i class="bi bi-calendar-plus me-2"></i>Request Online, 24/7
+            </a>
+            <a href="tel:+19705550142" class="phone-big">
+              <i class="bi bi-telephone-fill me-2"></i>(970) 555-0142
+            </a>
+          </div>
+
+          <div class="mt-3">
+            <!-- Status badge is filled in by JavaScript (see bottom of page) -->
+            <span id="phoneStatus" class="badge fs-6 px-3 py-2 bg-secondary">
+              Checking phone line hours...
+            </span>
+          </div>
+        </div>
+
+        <!-- Office hours summary card (unchanged from Version 1) -->
+        <div class="col-lg-5">
+          <div class="card shadow text-dark">
+            <div class="card-body p-4">
+              <h2 class="h5 fw-bold mb-3">
+                <i class="bi bi-clock me-2 text-secondary"></i>Scheduling Phone Hours
+              </h2>
+              <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between">
+                  <span>Monday – Thursday</span><span>8:00 AM – 5:00 PM</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                  <span>Friday</span><span>8:00 AM – 12:00 PM</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                  <span>Lunch (phones closed)</span><span>12:00 – 1:00 PM</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                  <span>Saturday – Sunday</span><span>Closed</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between fw-semibold">
+                  <span>Online requests <span class="badge badge-new">NEW</span></span><span>24/7</span>
+                </li>
+              </ul>
+              <p class="small text-muted mt-3 mb-0">
+                All times are Mountain Time. For a medical emergency, call 911.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       3. ABOUT THE PROCESS
+       Keeps the Version 1 phone process and challenges, and adds the
+       improved online process alongside it
+       ============================================================ -->
+  <section id="about" class="py-5">
+    <div class="container">
+      <div class="text-center mb-5">
+        <h2 class="section-title">About the Scheduling Process</h2>
+        <p class="text-muted mt-3 mx-auto" style="max-width: 720px;">
+          Scheduling connects patients with the right provider at the right time.
+          It also gives our care team the information it needs before you arrive.
+          Here is how the process works and who is part of it.
+        </p>
+      </div>
+
+      <div class="row g-5 align-items-start mb-5">
+        <!-- Original phone process (from Version 1) -->
+        <div class="col-lg-6">
+          <h3 class="h4 fw-bold mb-4">Scheduling by Phone</h3>
+
+          <div class="d-flex mb-3">
+            <div class="step-num old me-3">1</div>
+            <div>
+              <strong>Call the front desk.</strong> Patients call (970) 555-0142
+              during office hours. During busy times (Monday mornings, flu season)
+              callers may be placed on hold or asked to leave a voicemail.
+            </div>
+          </div>
+          <div class="d-flex mb-3">
+            <div class="step-num old me-3">2</div>
+            <div>
+              <strong>Share your information.</strong> The receptionist asks for
+              your name, date of birth, phone number, insurance, and the reason
+              for your visit. New patients also give their address and pharmacy.
+            </div>
+          </div>
+          <div class="d-flex mb-3">
+            <div class="step-num old me-3">3</div>
+            <div>
+              <strong>Find an open time.</strong> The receptionist checks the
+              provider's appointment book and the shared desk calendar
+              for an available slot.
+            </div>
+          </div>
+          <div class="d-flex mb-3">
+            <div class="step-num old me-3">4</div>
+            <div>
+              <strong>Booking is recorded.</strong> The appointment is
+              entered in the schedule, and patient details go on an
+              intake sheet for the visit day.
+            </div>
+          </div>
+          <div class="d-flex">
+            <div class="step-num old me-3">5</div>
+            <div>
+              <strong>Reminder call.</strong> When time allows, staff call
+              patients one to two days before their appointment to confirm.
+            </div>
+          </div>
+        </div>
+
+        <!-- NEW: improved online process -->
+        <div class="col-lg-6">
+          <h3 class="h4 fw-bold mb-4">
+            Requesting Online <span class="badge badge-new">NEW</span>
+          </h3>
+
+          <div class="d-flex mb-3">
+            <div class="step-num me-3">1</div>
+            <div>
+              <strong>Fill out the request form</strong> any time, with no hold
+              or voicemail. The form checks your entries so nothing is missing
+              or mistyped. <span class="badge badge-new">DRAFT 3</span> Pick an open
+              time on the booking calendar, where taken slots are grayed out.
+            </div>
+          </div>
+          <div class="d-flex mb-3">
+            <div class="step-num me-3">2</div>
+            <div>
+              <strong>Get an instant confirmation</strong> with a request number
+              you can use if you need to call about it.
+            </div>
+          </div>
+          <div class="d-flex mb-3">
+            <div class="step-num me-3">3</div>
+            <div>
+              <strong>Front desk reviews it in the tracker.</strong> Your request
+              appears right away with status <em>Requested</em>, typed exactly as
+              you entered it.
+            </div>
+          </div>
+          <div class="d-flex mb-3">
+            <div class="step-num me-3">4</div>
+            <div>
+              <strong>Staff confirm the time.</strong> The tracker warns staff if a
+              provider's slot is already confirmed, which prevents double-booking.
+              <span class="badge badge-new">DRAFT 3</span> Staff open each request to
+              see its progress and preview the reminder message sent to you.
+            </div>
+          </div>
+          <div class="d-flex">
+            <div class="step-num me-3">5</div>
+            <div>
+              <strong>Visit and close out.</strong> After your visit, the request
+              is marked <em>Completed</em> so the office manager can review volume.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Why it matters / challenges (from Version 1) + how Version 2 addresses them -->
+      <div class="row justify-content-center mb-5">
+        <div class="col-lg-10">
+          <h3 class="h4 fw-bold mb-3">Why It Matters and the Challenges We Are Solving</h3>
+          <p>
+            Accurate scheduling keeps provider time fully used, reduces wait times
+            in the lobby, and makes sure we have insurance and health details ready
+            before each visit. Phone-only scheduling caused several problems, and
+            the new online tools address each one:
+          </p>
+          <div class="table-responsive">
+            <table class="table table-bordered bg-white align-middle small">
+              <thead class="table-light">
+                <tr><th>Phone-only problem</th><th>How Version 2 helps</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><i class="bi bi-hourglass-split text-warning me-2"></i><strong>Long hold times</strong> during peak hours, often 10–15 minutes</td>
+                  <td>Patients who request online skip the phone queue, which shortens the wait for those who still call.</td>
+                </tr>
+                <tr>
+                  <td><i class="bi bi-arrow-repeat text-warning me-2"></i><strong>Phone tag</strong> when voicemails are returned while patients are at work</td>
+                  <td>Requests include an email address and preferred times, so staff can confirm without repeated callbacks.</td>
+                </tr>
+                <tr>
+                  <td><i class="bi bi-pencil text-warning me-2"></i><strong>Handwriting errors</strong> such as misread names, times, or phone numbers</td>
+                  <td>Patients type their own details, and the form checks the format of phone numbers, emails, and dates.</td>
+                </tr>
+                <tr>
+                  <td><i class="bi bi-calendar-x text-warning me-2"></i><strong>Double-bookings</strong> when two receptionists fill the same slot</td>
+                  <td>The booking calendar only lets patients pick open slots, and the tracker blocks confirming a second request for the same provider, date, and time.</td>
+                </tr>
+                <tr>
+                  <td><i class="bi bi-person-x text-warning me-2"></i><strong>No-shows and inconsistent reminders</strong> when staff run out of time to make reminder calls</td>
+                  <td>The status modal creates a ready-to-send reminder for every confirmed appointment, so every patient gets the same clear message.</td>
+                </tr>
+                <tr>
+                  <td><i class="bi bi-file-earmark-excel text-warning me-2"></i><strong>Missing patient information</strong> such as insurance or visit reason</td>
+                  <td>Required fields mean a request cannot be submitted until every needed detail is filled in.</td>
+                </tr>
+                <tr>
+                  <td><i class="bi bi-moon text-warning me-2"></i><strong>No after-hours option</strong> for evenings or weekends</td>
+                  <td>The online form is available 24/7.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Who uses the process: role cards (updated with Version 2 tasks) -->
+      <h3 class="h4 fw-bold text-center mb-4">Who Uses the Process</h3>
+      <div class="row g-4">
+        <div class="col-sm-6 col-lg-3">
+          <div class="card role-card h-100 shadow-sm">
+            <div class="card-body">
+              <i class="bi bi-people-fill role-icon"></i>
+              <h4 class="h6 fw-bold mt-2">Patients</h4>
+              <p class="small mb-0">
+                New and returning patients book physicals, sick visits,
+                follow-ups, and vaccinations by phone or with the online
+                request form, and call to reschedule or cancel.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="card role-card h-100 shadow-sm">
+            <div class="card-body">
+              <i class="bi bi-headset role-icon"></i>
+              <h4 class="h6 fw-bold mt-2">Front Desk Receptionists</h4>
+              <p class="small mb-0">
+                Answer calls, review online requests in the tracker, confirm
+                appointment times, and update each request's status.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="card role-card h-100 shadow-sm">
+            <div class="card-body">
+              <i class="bi bi-clipboard2-pulse role-icon"></i>
+              <h4 class="h6 fw-bold mt-2">Physicians &amp; Nurse Practitioners</h4>
+              <p class="small mb-0">
+                Rely on the daily schedule and the visit reasons patients enter
+                to prepare for each visit and set aside time for same-day sick
+                appointments.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="card role-card h-100 shadow-sm">
+            <div class="card-body">
+              <i class="bi bi-briefcase role-icon"></i>
+              <h4 class="h6 fw-bold mt-2">Office Manager</h4>
+              <p class="small mb-0">
+                Oversees provider calendars and front desk staffing, and uses the
+                tracker's status counts to monitor request volume and backlog.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       ★ NEW FEATURE 1: ONLINE APPOINTMENT REQUEST FORM ★
+       - Bootstrap validation styles + custom JavaScript checks
+       - Blocks incomplete or incorrectly formatted submissions
+       - Shows a success confirmation with a request number
+       - Sends each valid request to the Staff Tracker (Feature 2)
+       ============================================================ -->
+  <section id="request" class="py-5 bg-clinic-light">
+    <div class="container">
+      <div class="text-center mb-5">
+        <h2 class="section-title">Request an Appointment <span class="badge badge-new">NEW</span></h2>
+        <p class="text-muted mt-3 mx-auto" style="max-width: 720px;">
+          Submit a request any time. Our front desk will confirm your appointment
+          by phone or email within one business day. Fields marked
+          <span class="text-danger">*</span> are required.
+        </p>
+      </div>
+
+      <div class="row justify-content-center">
+        <div class="col-lg-9">
+
+          <!-- Success confirmation (hidden until a valid submission) -->
+          <div id="successAlert" class="alert alert-success shadow-sm d-none" role="alert" tabindex="-1">
+            <h3 class="h5 alert-heading"><i class="bi bi-check-circle-fill me-2"></i>Request received</h3>
+            <p id="successText" class="mb-2"></p>
+            <hr>
+            <p class="mb-0 small">
+              Please keep your request number. This is a request, not a confirmed
+              appointment. We will contact you within one business day.
+            </p>
+          </div>
+
+          <div class="card form-card shadow-sm">
+            <div class="card-body p-4">
+              <!-- novalidate turns off browser pop-ups so we can show Bootstrap messages -->
+              <form id="requestForm" novalidate>
+
+                <!-- Patient information -->
+                <h3 class="h6 text-uppercase text-muted fw-bold mb-3">Patient Information</h3>
+                <div class="row g-3 mb-4">
+                  <div class="col-md-6">
+                    <label for="firstName" class="form-label required">First name</label>
+                    <input type="text" class="form-control" id="firstName" autocomplete="given-name"
+                           required maxlength="40" pattern="[A-Za-zÀ-ÿ' .\-]{2,40}">
+                    <div class="invalid-feedback">Enter a first name (letters, spaces, hyphens, or apostrophes only).</div>
+                  </div>
+                  <div class="col-md-6">
+                    <label for="lastName" class="form-label required">Last name</label>
+                    <input type="text" class="form-control" id="lastName" autocomplete="family-name"
+                           required maxlength="40" pattern="[A-Za-zÀ-ÿ' .\-]{2,40}">
+                    <div class="invalid-feedback">Enter a last name (letters, spaces, hyphens, or apostrophes only).</div>
+                  </div>
+                  <div class="col-md-4">
+                    <label for="dob" class="form-label required">Date of birth</label>
+                    <input type="date" class="form-control" id="dob" autocomplete="bday" required>
+                    <div class="invalid-feedback" id="dobFeedback">Enter a valid date of birth.</div>
+                  </div>
+                  <div class="col-md-4">
+                    <label for="phone" class="form-label required">Phone</label>
+                    <input type="tel" class="form-control" id="phone" autocomplete="tel"
+                           placeholder="(970) 555-1234" required>
+                    <div class="invalid-feedback">Enter a 10-digit phone number, e.g. (970) 555-1234.</div>
+                  </div>
+                  <div class="col-md-4">
+                    <label for="email" class="form-label required">Email</label>
+                    <input type="email" class="form-control" id="email" autocomplete="email"
+                           placeholder="name@example.com" required>
+                    <div class="invalid-feedback">Enter a valid email address, e.g. name@example.com.</div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label required d-block">Patient type</label>
+                    <div class="form-check form-check-inline">
+                      <input class="form-check-input" type="radio" name="patientType" id="typeNew" value="New" required>
+                      <label class="form-check-label" for="typeNew">New patient</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                      <input class="form-check-input" type="radio" name="patientType" id="typeReturning" value="Returning" required>
+                      <label class="form-check-label" for="typeReturning">Returning patient</label>
+                      <div class="invalid-feedback">Choose new or returning patient.</div>
+                    </div>
+                    <div id="newPatientNote" class="form-text d-none">
+                      <i class="bi bi-info-circle me-1"></i>New patient visits are 45 minutes.
+                      Please bring your insurance card, photo ID, and medication list.
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Visit details -->
+                <h3 class="h6 text-uppercase text-muted fw-bold mb-3">Visit Details</h3>
+                <div class="row g-3 mb-4">
+                  <div class="col-md-6">
+                    <label for="reason" class="form-label required">Reason for visit</label>
+                    <select class="form-select" id="reason" required>
+                      <option value="">Choose...</option>
+                      <option>Annual physical / wellness exam</option>
+                      <option>Sick visit (cold, flu, infection)</option>
+                      <option>Follow-up visit</option>
+                      <option>Chronic condition management</option>
+                      <option>Vaccination / flu shot</option>
+                      <option>Child well-check</option>
+                      <option>Other</option>
+                    </select>
+                    <div class="invalid-feedback">Choose a reason for your visit.</div>
+                  </div>
+                  <div class="col-md-6">
+                    <label for="provider" class="form-label required">Preferred provider</label>
+                    <select class="form-select" id="provider" required>
+                      <option value="">Choose...</option>
+                      <option>First available</option>
+                      <option>Dr. Maria Alvarez, MD</option>
+                      <option>Dr. James Whitaker, DO</option>
+                      <option>Sarah Kim, FNP-C</option>
+                    </select>
+                    <div class="invalid-feedback">Choose a provider or "First available".</div>
+                  </div>
+                  <div class="col-12">
+                    <label for="details" class="form-label">Briefly describe your symptoms or needs</label>
+                    <textarea class="form-control" id="details" rows="2" maxlength="300"
+                              placeholder="e.g. Sore throat and fever since Monday"></textarea>
+                    <div class="invalid-feedback">Please describe the reason (at least 10 characters) when you choose "Other".</div>
+                    <div class="form-text"><span id="detailsCount">0</span>/300 characters</div>
+                  </div>
+                </div>
+
+                <!-- ============================================================
+                     ★ DRAFT 3 FEATURE A: INTERACTIVE BOOKING CALENDAR ★
+                     Replaces the Draft 2 date picker and time dropdown.
+                     - Month view: only open clinic days can be clicked
+                     - Each day shows how many slots are still open
+                     - Clicking a day shows every slot; booked ones are grayed out
+                     - Availability follows the provider chosen above
+                     Hidden inputs hold the chosen date and time for submission.
+                     ============================================================ -->
+                <h3 class="h6 text-uppercase text-muted fw-bold mb-3">
+                  Choose an Appointment Time <span class="badge badge-new">DRAFT 3</span>
+                </h3>
+                <input type="hidden" id="prefDate">
+                <input type="hidden" id="prefTime">
+
+                <div id="calendarBox" class="border rounded p-3 mb-2 bg-white">
+                  <div class="row g-4">
+                    <!-- Month calendar -->
+                    <div class="col-lg-6">
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="calPrev" aria-label="Previous month">
+                          <i class="bi bi-chevron-left"></i>
+                        </button>
+                        <strong id="calMonthLabel" aria-live="polite">Month</strong>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="calNext" aria-label="Next month">
+                          <i class="bi bi-chevron-right"></i>
+                        </button>
+                      </div>
+                      <div class="cal-grid mb-1" aria-hidden="true">
+                        <div class="cal-dow">Sun</div><div class="cal-dow">Mon</div><div class="cal-dow">Tue</div>
+                        <div class="cal-dow">Wed</div><div class="cal-dow">Thu</div><div class="cal-dow">Fri</div>
+                        <div class="cal-dow">Sat</div>
+                      </div>
+                      <div class="cal-grid" id="calDays"><!-- filled by JavaScript --></div>
+                      <p class="small text-muted mt-2 mb-0">
+                        Weekdays only, from tomorrow up to 60 days ahead. Grayed-out days are
+                        closed, past, or fully booked.
+                      </p>
+                    </div>
+
+                    <!-- Time slots for the chosen day -->
+                    <div class="col-lg-6">
+                      <div id="slotHeading" class="fw-semibold mb-2">Select a day to see times</div>
+                      <div id="slotProviderNote" class="small text-muted mb-2">
+                        Showing availability for: <span id="slotProviderName">First available</span>
+                      </div>
+                      <div id="slotList" class="d-flex flex-wrap gap-2" role="group" aria-label="Available times">
+                        <p class="text-muted small mb-0">
+                          <i class="bi bi-hand-index me-1"></i>Click a day on the calendar.
+                        </p>
+                      </div>
+                      <div class="small text-muted mt-3">
+                        <span class="legend-swatch" style="background:#fff"></span>Open
+                        <span class="legend-swatch ms-3" style="background:var(--clinic-primary);border-color:var(--clinic-primary)"></span>Your pick
+                        <span class="legend-swatch ms-3" style="background:#e9ecef"></span>Booked
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div id="slotFeedback" class="invalid-feedback mb-3">Please choose a day and an open time slot.</div>
+                <div id="slotSummary" class="alert alert-info py-2 small d-none mb-4" aria-live="polite"></div>
+                <div class="mb-4"></div>
+
+                <div class="form-check mb-4">
+                  <input class="form-check-input" type="checkbox" id="consent" required>
+                  <label class="form-check-label required" for="consent">
+                    I understand this is a request and not a confirmed appointment, and the
+                    clinic may contact me by phone or email to confirm.
+                  </label>
+                  <div class="invalid-feedback">Please check this box to continue.</div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="submit" class="btn btn-clinic btn-lg">
+                    <i class="bi bi-send me-2"></i>Submit Request
+                  </button>
+                  <button type="reset" class="btn btn-outline-secondary btn-lg">Clear Form</button>
+                </div>
+                <p class="small text-muted mt-3 mb-0">
+                  <i class="bi bi-exclamation-triangle me-1"></i>
+                  Do not use this form for urgent or emergency needs. Call 911 for emergencies.
+                </p>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       ★ NEW FEATURE 2: FRONT DESK APPOINTMENT REQUEST TRACKER ★
+       - Pre-loaded with sample requests
+       - Search by patient name, filter by status
+       - Staff can change status (Requested / Confirmed / Completed)
+       - Blocks confirming two requests for the same provider + slot
+       - New form submissions appear here immediately
+       Note: data lives in browser memory for this demo and resets on reload.
+       ============================================================ -->
+  <section id="tracker" class="py-5">
+    <div class="container">
+      <div class="text-center mb-4">
+        <h2 class="section-title">Front Desk Request Tracker <span class="badge badge-new">NEW</span></h2>
+        <p class="text-muted mt-3 mx-auto" style="max-width: 720px;">
+          Staff view: review incoming requests, confirm times, and mark visits completed.
+          <span class="d-block small mt-1"><span class="badge badge-new">DRAFT 3</span>
+            Click any row to open its status, progress, and reminder preview.</span>
+          <span class="d-block small">(Demo data is stored in this browser session only.)</span>
+        </p>
+      </div>
+
+      <!-- Status summary counts (updated by JavaScript) -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="card stat-card shadow-sm"><div class="card-body py-2">
+            <div class="small text-muted">Total</div><div class="h4 mb-0" id="countAll">0</div>
+          </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card stat-card shadow-sm" style="border-left-color:#f2a541"><div class="card-body py-2">
+            <div class="small text-muted">Requested</div><div class="h4 mb-0" id="countRequested">0</div>
+          </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card stat-card shadow-sm" style="border-left-color:#0d6efd"><div class="card-body py-2">
+            <div class="small text-muted">Confirmed</div><div class="h4 mb-0" id="countConfirmed">0</div>
+          </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card stat-card shadow-sm" style="border-left-color:#198754"><div class="card-body py-2">
+            <div class="small text-muted">Completed</div><div class="h4 mb-0" id="countCompleted">0</div>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- Search + filter controls -->
+      <div class="row g-2 mb-3">
+        <div class="col-md-7">
+          <label for="searchName" class="visually-hidden">Search by patient name</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" id="searchName" class="form-control" placeholder="Search by patient name...">
+          </div>
+        </div>
+        <div class="col-md-3">
+          <label for="filterStatus" class="visually-hidden">Filter by status</label>
+          <select id="filterStatus" class="form-select">
+            <option value="All">All statuses</option>
+            <option>Requested</option>
+            <option>Confirmed</option>
+            <option>Completed</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-grid">
+          <button id="clearFilters" class="btn btn-outline-secondary">Clear</button>
+        </div>
+      </div>
+
+      <!-- Message area for warnings like double-booking -->
+      <div id="trackerAlert" class="alert d-none" role="alert"></div>
+
+      <div class="table-responsive shadow-sm">
+        <table class="table table-hover tracker-table mb-0 bg-white">
+          <thead class="table-dark">
+            <tr>
+              <th scope="col">Req #</th>
+              <th scope="col">Patient</th>
+              <th scope="col" class="d-none d-lg-table-cell">DOB</th>
+              <th scope="col" class="d-none d-md-table-cell">Contact</th>
+              <th scope="col">Type</th>
+              <th scope="col" class="d-none d-md-table-cell">Reason</th>
+              <th scope="col">Provider</th>
+              <th scope="col">Preferred slot</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="trackerBody">
+            <!-- Rows are generated by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <p id="noResults" class="text-center text-muted py-4 d-none">No requests match your search.</p>
+      <p class="small text-muted mt-2">Showing <span id="shownCount">0</span> of <span id="totalCount">0</span> requests.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       ★ DRAFT 3 FEATURE B: APPOINTMENT STATUS MODAL ★
+       Opens when staff click a row in the tracker.
+       - Request details in one place
+       - Progress bar: Requested -> Confirmed -> Completed
+       - One "next step" button so every request follows the same workflow
+       - Reminder message preview (text or email) built from the request,
+         with Copy and "Mark reminder sent" buttons
+       ============================================================ -->
+  <div class="modal fade" id="statusModal" tabindex="-1" aria-labelledby="statusModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+      <div class="modal-content">
+        <div class="modal-header" style="background:var(--clinic-light)">
+          <h2 class="modal-title h5" id="statusModalTitle">Request #</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+
+          <!-- Progress bar -->
+          <h3 class="h6 text-uppercase text-muted fw-bold">Appointment Progress</h3>
+          <div class="progress" style="height: 12px;" role="progressbar" id="modalProgress"
+               aria-label="Appointment progress" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar progress-bar-striped" id="modalProgressBar" style="width: 33%"></div>
+          </div>
+          <div class="progress-steps mb-3">
+            <div class="pstep" data-step="Requested"><i class="bi bi-inbox"></i>Requested</div>
+            <div class="pstep" data-step="Confirmed"><i class="bi bi-calendar-check"></i>Confirmed</div>
+            <div class="pstep" data-step="Completed"><i class="bi bi-clipboard2-check"></i>Completed</div>
+          </div>
+          <p class="small mb-3" id="modalNextHint"></p>
+          <div id="modalAlert" class="alert d-none py-2 small" role="alert"></div>
+
+          <!-- Request details -->
+          <h3 class="h6 text-uppercase text-muted fw-bold">Request Details</h3>
+          <dl class="row small mb-3" id="modalDetails"><!-- filled by JavaScript --></dl>
+
+          <!-- Reminder message preview -->
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+            <h3 class="h6 text-uppercase text-muted fw-bold mb-0">Reminder Message Preview</h3>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Reminder channel">
+              <input type="radio" class="btn-check" name="reminderChannel" id="chanText" value="text" checked>
+              <label class="btn btn-outline-secondary" for="chanText"><i class="bi bi-phone me-1"></i>Text</label>
+              <input type="radio" class="btn-check" name="reminderChannel" id="chanEmail" value="email">
+              <label class="btn btn-outline-secondary" for="chanEmail"><i class="bi bi-envelope me-1"></i>Email</label>
+            </div>
+          </div>
+          <div class="reminder-preview p-3 rounded mb-2" id="reminderPreview"></div>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="copyReminder">
+              <i class="bi bi-clipboard me-1"></i>Copy message
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="markReminderSent">
+              <i class="bi bi-send-check me-1"></i>Mark reminder sent
+            </button>
+            <span class="small text-muted" id="reminderStatus"></span>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-between">
+          <button type="button" class="btn btn-outline-secondary" id="modalStepBack">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Move back a step
+          </button>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-clinic" id="modalAdvance">Confirm appointment</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       4. CURRENT INFORMATION / PROCESS UPDATES
+       Version 1 notices kept; "Coming Soon" card now announces online requests
+       ============================================================ -->
+  <section id="updates" class="py-5 bg-clinic-light">
+    <div class="container">
+      <div class="text-center mb-5">
+        <h2 class="section-title">Current Information</h2>
+        <p class="text-muted mt-3">Important scheduling notices for our patients.</p>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+          <div class="card h-100 shadow-sm border-warning">
+            <div class="card-body">
+              <span class="badge badge-new mb-2">NEW</span>
+              <h3 class="h5 fw-bold">Online Appointment Requests</h3>
+              <p class="mb-0">
+                You can now <a href="#request">request an appointment online</a> 24/7
+                and pick an open time right on our booking calendar.
+                We heard your feedback about hold times and phone tag. Phone
+                scheduling is still available during office hours.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body">
+              <span class="badge bg-warning text-dark mb-2">Seasonal</span>
+              <h3 class="h5 fw-bold">Flu Shot Season Is Here</h3>
+              <p class="mb-0">
+                Call volume is higher than usual this fall. For the shortest wait,
+                request online or call Tuesday through Thursday between 2:00 and 4:00 PM.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body">
+              <span class="badge bg-info text-dark mb-2">New Patients</span>
+              <h3 class="h5 fw-bold">Have Your Information Ready</h3>
+              <p class="mb-0">
+                Before calling or requesting, please have your insurance card, date of birth,
+                preferred pharmacy, and a list of current medications on hand.
+                New patient visits are 45 minutes, so please arrive 15 minutes early.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body">
+              <span class="badge bg-danger mb-2">Policy</span>
+              <h3 class="h5 fw-bold">24-Hour Cancellation Policy</h3>
+              <p class="mb-0">
+                Please call at least 24 hours ahead to cancel or reschedule so
+                another patient can use your time slot. Voicemails left after
+                hours are returned the next business day.
+                Confirmed patients now receive a reminder text or email before their visit.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body">
+              <span class="badge bg-secondary mb-2">Same-Day Visits</span>
+              <h3 class="h5 fw-bold">Sick Visit Slots</h3>
+              <p class="mb-0">
+                A limited number of same-day sick appointments open at 8:00 AM.
+                They are offered first-come, first-served by phone and often fill
+                within the first hour. Online requests are for tomorrow or later.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body">
+              <span class="badge bg-success mb-2">Holiday Hours</span>
+              <h3 class="h5 fw-bold">Thanksgiving Closure</h3>
+              <p class="mb-0">
+                The clinic and phone lines will be closed Thursday, November 26
+                and Friday, November 27. The online form will not accept requests
+                for those dates.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       CONTACT SECTION (unchanged from Version 1, plus online option)
+       ============================================================ -->
+  <section id="contact" class="py-5">
+    <div class="container">
+      <div class="text-center mb-5">
+        <h2 class="section-title">Contact Us</h2>
+        <p class="text-muted mt-3">
+          To schedule, <a href="#request">request online</a> or call the front desk.
+          To reschedule or cancel, please call.
+        </p>
+      </div>
+
+      <div class="row g-4 text-center">
+        <div class="col-md-4">
+          <i class="bi bi-telephone-fill role-icon"></i>
+          <h3 class="h6 fw-bold mt-2">Scheduling Line</h3>
+          <p class="mb-0"><a href="tel:+19705550142">(970) 555-0142</a></p>
+          <p class="small text-muted">Press 1 for appointments</p>
+        </div>
+        <div class="col-md-4">
+          <i class="bi bi-geo-alt-fill role-icon"></i>
+          <h3 class="h6 fw-bold mt-2">Location</h3>
+          <p class="mb-0">2150 Foothills Parkway, Suite 200<br>Loveland, CO 80538</p>
+        </div>
+        <div class="col-md-4">
+          <i class="bi bi-printer-fill role-icon"></i>
+          <h3 class="h6 fw-bold mt-2">Fax (Records &amp; Referrals)</h3>
+          <p class="mb-0">(970) 555-0143</p>
+          <p class="small text-muted">Appointments cannot be booked by fax or email</p>
+        </div>
+      </div>
+
+      <div class="alert alert-danger text-center mt-4 mb-0" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        If you are having a medical emergency, call <strong>911</strong> or go to the nearest emergency room.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       5. FOOTER
+       ============================================================ -->
+  <footer class="pt-5 pb-4">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-md-5">
+          <h2 class="h6 text-white fw-bold">
+            <i class="bi bi-heart-pulse-fill me-1"></i> Front Range Family Health Clinic
+          </h2>
+          <p class="small mb-1">2150 Foothills Parkway, Suite 200, Loveland, CO 80538</p>
+          <p class="small mb-1">Phone: <a href="tel:+19705550142">(970) 555-0142</a></p>
+          <p class="small mb-0">Email (non-urgent questions): <a href="mailto:info@frontrangefamilyhealth.example">info@frontrangefamilyhealth.example</a></p>
+        </div>
+        <div class="col-6 col-md-3">
+          <h2 class="h6 text-white fw-bold">Quick Links</h2>
+          <ul class="list-unstyled small">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#about">About the Process</a></li>
+            <li><a href="#request">Request Appointment</a></li>
+            <li><a href="#tracker">Staff Tracker</a></li>
+            <li><a href="#updates">Current Information</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-md-4">
+          <h2 class="h6 text-white fw-bold">Follow Us</h2>
+          <div class="social">
+            <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+            <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+            <a href="#" aria-label="X (Twitter)"><i class="bi bi-twitter-x"></i></a>
+            <a href="#" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
+          </div>
+          <p class="small mt-2 mb-0">Health tips and clinic closure updates.</p>
+        </div>
+      </div>
+      <hr class="border-secondary my-4">
+      <p class="small text-center mb-0">
+        &copy; <span id="year"></span> Front Range Family Health Clinic. All rights reserved.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Bootstrap JS bundle (includes Popper, needed for the mobile navbar toggle) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    /* ============================================================
+       SHARED SETTINGS AND HELPERS
+       ============================================================ */
+
+    // Office hours in Mountain Time. Day index: 0 = Sunday ... 6 = Saturday.
+    // Each entry lists [openHour, closeHour] blocks (24-hour clock).
+    const PHONE_HOURS = {
+      0: [],                    // Sunday: closed
+      1: [[8, 12], [13, 17]],   // Monday (closed 12-1 for lunch)
+      2: [[8, 12], [13, 17]],   // Tuesday
+      3: [[8, 12], [13, 17]],   // Wednesday
+      4: [[8, 12], [13, 17]],   // Thursday
+      5: [[8, 12]],             // Friday: mornings only
+      6: []                     // Saturday: closed
+    };
+
+    // Dates the clinic is closed (YYYY-MM-DD)
+    const CLOSED_DATES = ["2026-11-26", "2026-11-27", "2026-12-24", "2026-12-25", "2027-01-01"];
+
+    const MAX_DAYS_AHEAD = 60;
+
+    // Providers who see patients (used by the calendar to work out availability)
+    const PROVIDERS = ["Dr. Maria Alvarez, MD", "Dr. James Whitaker, DO", "Sarah Kim, FNP-C"];
+
+    const CLINIC = {
+      name: "Front Range Family Health",
+      phone: "(970) 555-0142",
+      address: "2150 Foothills Parkway, Suite 200, Loveland, CO 80538"
+    };
+
+    // Format a Date as YYYY-MM-DD using local time
+    function toISODate(d) {
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${d.getFullYear()}-${m}-${day}`;
+    }
+
+    // Parse YYYY-MM-DD as a local date (avoids time-zone shifts)
+    function parseISODate(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(date, n) {
+      const d = new Date(date);
+      d.setDate(d.getDate() + n);
+      return d;
+    }
+
+    function todayLocal() {
+      const t = new Date();
+      return new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    }
+
+    // Human-friendly date, e.g. "Tue, Nov 3, 2026"
+    function prettyDate(str) {
+      return parseISODate(str).toLocaleDateString("en-US",
+        { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    }
+
+    // "13:30" -> "1:30 PM"
+    function prettyTime(t) {
+      const [h, m] = t.split(":").map(Number);
+      const suffix = h >= 12 ? "PM" : "AM";
+      return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${suffix}`;
+    }
+
+    // Appointment slots every 30 minutes during clinic hours
+    function slotsForDay(dayIndex) {
+      const slots = [];
+      PHONE_HOURS[dayIndex].forEach(([open, close]) => {
+        for (let h = open; h < close; h++) {
+          slots.push(`${String(h).padStart(2, "0")}:00`, `${String(h).padStart(2, "0")}:30`);
+        }
+      });
+      return slots;
+    }
+
+    // Escape user text before putting it into the page (prevents HTML injection)
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, c =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    /* ============================================================
+       PHONE LINE STATUS BADGE (from Draft 1)
+       ============================================================ */
+    function getClinicTime() {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Denver",
+        weekday: "short", hour: "numeric", minute: "numeric", hour12: false
+      }).formatToParts(new Date());
+
+      const get = type => parts.find(p => p.type === type).value;
+      const days = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      const hour = parseInt(get("hour"), 10) % 24;
+      return { day: days[get("weekday")], decimalHour: hour + parseInt(get("minute"), 10) / 60 };
+    }
+
+    function updatePhoneStatus() {
+      const badge = document.getElementById("phoneStatus");
+      const { day, decimalHour } = getClinicTime();
+      const isOpen = PHONE_HOURS[day].some(([open, close]) => decimalHour >= open && decimalHour < close);
+
+      if (isOpen) {
+        badge.className = "badge fs-6 px-3 py-2 bg-success";
+        badge.innerHTML = '<i class="bi bi-check-circle me-1"></i> Phone lines are open now';
+      } else {
+        badge.className = "badge fs-6 px-3 py-2 bg-danger";
+        badge.innerHTML = '<i class="bi bi-x-circle me-1"></i> Phone lines are closed. Request online any time';
+      }
+    }
+
+    /* ============================================================
+       DRAFT 2 FEATURE 2 (data): APPOINTMENT REQUEST STORE
+       Sample requests are dated relative to today so they always look current.
+       ============================================================ */
+    let nextRequestNumber = 1001;
+
+    // Next weekday on or after "today + offset" that isn't a closed date
+    function nextOpenDay(offset) {
+      let d = addDays(todayLocal(), offset);
+      while (d.getDay() === 0 || d.getDay() === 6 || CLOSED_DATES.includes(toISODate(d))) {
+        d = addDays(d, 1);
+      }
+      return toISODate(d);
+    }
+
+    const requests = [
+      { first: "Emily",   last: "Carter",    dob: "1988-04-12", phone: "(970) 555-0198", email: "emily.carter@example.com",
+        type: "Returning", reason: "Annual physical / wellness exam", provider: "Dr. Maria Alvarez, MD",
+        date: nextOpenDay(-6), time: "09:00", status: "Completed", reminderSent: "Sent by text" },
+      { first: "Daniel",  last: "Nguyen",    dob: "1975-11-30", phone: "(970) 555-0117", email: "dnguyen@example.com",
+        type: "Returning", reason: "Chronic condition management", provider: "Dr. James Whitaker, DO",
+        date: nextOpenDay(2), time: "10:30", status: "Confirmed" },
+      { first: "Sofia",   last: "Ramirez",   dob: "2016-07-08", phone: "(720) 555-0164", email: "ramirez.family@example.com",
+        type: "New",       reason: "Child well-check", provider: "Sarah Kim, FNP-C",
+        date: nextOpenDay(3), time: "14:00", status: "Requested" },
+      { first: "Robert",  last: "Lindgren",  dob: "1952-02-19", phone: "(970) 555-0185", email: "rlindgren@example.com",
+        type: "Returning", reason: "Vaccination / flu shot", provider: "First available",
+        date: nextOpenDay(1), time: "08:30", status: "Requested" },
+      { first: "Aisha",   last: "Patel",     dob: "1994-09-25", phone: "(303) 555-0122", email: "aisha.patel@example.com",
+        type: "New",       reason: "Sick visit (cold, flu, infection)", provider: "Dr. Maria Alvarez, MD",
+        date: nextOpenDay(2), time: "10:30", status: "Requested" },
+      { first: "Michael", last: "O'Brien",   dob: "1969-12-03", phone: "(970) 555-0151", email: "mobrien@example.com",
+        type: "Returning", reason: "Follow-up visit", provider: "Dr. James Whitaker, DO",
+        date: nextOpenDay(2), time: "10:30", status: "Requested" }
+    ].map(r => ({ ...r, id: nextRequestNumber++ }));
+    // Note: Daniel Nguyen (Confirmed) and Michael O'Brien (Requested) share
+    // Dr. Whitaker's slot. O'Brien's request came in by phone before the
+    // booking calendar existed, so it demonstrates the double-booking check.
+
+    /* ============================================================
+       ★ DRAFT 3 FEATURE A (data): SLOT AVAILABILITY ★
+       A slot is booked for a provider if:
+         1) an online/phone request already holds it, or
+         2) it is already filled on the clinic's existing schedule.
+       The existing schedule is simulated with a fixed pattern so the
+       same slots always show as booked (no server in this demo).
+       ============================================================ */
+    function patternNumber(text) {
+      // FNV-1a hash with extra mixing: same input always gives the same 0-99 number
+      let h = 2166136261;
+      for (const ch of text) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+      h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;
+      return (h >>> 0) % 100;
+    }
+
+    function isOnExistingSchedule(provider, date, time) {
+      if (patternNumber(provider + "|" + date) < 6) return true; // occasional fully-booked day
+      return patternNumber(provider + "|" + date + "|" + time) < 45; // about 45% of slots taken
+    }
+
+    function isSlotBookedFor(provider, date, time) {
+      return isOnExistingSchedule(provider, date, time) ||
+        requests.some(r => r.provider === provider && r.date === date && r.time === time &&
+                           r.status !== "Completed");
+    }
+
+    // "First available" = open if at least one provider is free
+    function firstFreeProvider(date, time) {
+      return PROVIDERS.find(p => !isSlotBookedFor(p, date, time)) || null;
+    }
+
+    function isSlotOpen(providerChoice, date, time) {
+      if (!providerChoice || providerChoice === "First available") return !!firstFreeProvider(date, time);
+      return !isSlotBookedFor(providerChoice, date, time);
+    }
+
+    // Days patients may book: tomorrow to 60 days out, weekdays, not holidays
+    function isBookableDay(d) {
+      const iso = toISODate(d);
+      return d > todayLocal() &&
+             d <= addDays(todayLocal(), MAX_DAYS_AHEAD) &&
+             d.getDay() !== 0 && d.getDay() !== 6 &&
+             !CLOSED_DATES.includes(iso);
+    }
+
+    /* ============================================================
+       DRAFT 2 FEATURE 2 (view): TRACKER TABLE, SEARCH, AND FILTER
+       Draft 3 adds: click a row to open the status modal (Feature B),
+       and a bell icon once a reminder has been sent.
+       ============================================================ */
+    const trackerBody   = document.getElementById("trackerBody");
+    const searchInput   = document.getElementById("searchName");
+    const statusFilter  = document.getElementById("filterStatus");
+    const trackerAlert  = document.getElementById("trackerAlert");
+
+    const STATUS_STYLES = {
+      Requested: "bg-warning text-dark",
+      Confirmed: "bg-primary",
+      Completed: "bg-success"
+    };
+    const STATUS_ORDER = ["Requested", "Confirmed", "Completed"];
+
+    function showTrackerMessage(type, html) {
+      trackerAlert.className = `alert alert-${type}`;
+      trackerAlert.innerHTML = html;
+      clearTimeout(showTrackerMessage.timer);
+      showTrackerMessage.timer = setTimeout(() => trackerAlert.classList.add("d-none"), 7000);
+    }
+
+    function providerLabel(r) {
+      return escapeHTML(r.provider) + (r.firstAvail ? '<br><span class="text-muted">(first available)</span>' : "");
+    }
+
+    // Draw the table based on the current search text and status filter
+    function renderTracker(highlightId) {
+      const term = searchInput.value.trim().toLowerCase();
+      const status = statusFilter.value;
+
+      // Soonest appointments first so staff work in date order
+      const sorted = [...requests].sort((a, b) =>
+        (a.date + a.time).localeCompare(b.date + b.time));
+
+      const visible = sorted.filter(r => {
+        const fullName = `${r.first} ${r.last}`.toLowerCase();
+        const lastFirst = `${r.last}, ${r.first}`.toLowerCase();
+        const matchesName = !term || fullName.includes(term) || lastFirst.includes(term);
+        const matchesStatus = status === "All" || r.status === status;
+        return matchesName && matchesStatus;
+      });
+
+      trackerBody.innerHTML = visible.map(r => `
+        <tr class="${r.id === highlightId ? "row-new" : ""}" data-id="${r.id}" tabindex="0"
+            title="Click to open status and reminder" aria-label="Open request ${r.id} for ${escapeHTML(r.first)} ${escapeHTML(r.last)}">
+          <td class="fw-semibold text-nowrap">#${r.id}
+            <i class="bi bi-box-arrow-up-right small text-muted ms-1" aria-hidden="true"></i></td>
+          <td>${escapeHTML(r.last)}, ${escapeHTML(r.first)}</td>
+          <td class="d-none d-lg-table-cell small">${parseISODate(r.dob).toLocaleDateString("en-US")}</td>
+          <td class="d-none d-md-table-cell small">${escapeHTML(r.phone)}<br>
+            <a href="mailto:${escapeHTML(r.email)}">${escapeHTML(r.email)}</a></td>
+          <td><span class="badge ${r.type === "New" ? "bg-info text-dark" : "bg-light text-dark border"}">${r.type}</span></td>
+          <td class="d-none d-md-table-cell small">${escapeHTML(r.reason)}${r.details
+              ? `<br><span class="text-muted">${escapeHTML(r.details)}</span>` : ""}</td>
+          <td class="small">${providerLabel(r)}</td>
+          <td class="small text-nowrap">${prettyDate(r.date)}<br>${prettyTime(r.time)}</td>
+          <td>
+            <span class="badge ${STATUS_STYLES[r.status]} mb-1">${r.status}</span>
+            ${r.reminderSent ? '<i class="bi bi-bell-fill text-primary ms-1" title="Reminder sent" aria-label="Reminder sent"></i>' : ""}
+            <select class="form-select form-select-sm status-select" data-id="${r.id}"
+                    aria-label="Change status for request ${r.id}">
+              ${STATUS_ORDER.map(s =>
+                `<option ${s === r.status ? "selected" : ""}>${s}</option>`).join("")}
+            </select>
+          </td>
+        </tr>`).join("");
+
+      document.getElementById("noResults").classList.toggle("d-none", visible.length > 0);
+      document.getElementById("shownCount").textContent = visible.length;
+      document.getElementById("totalCount").textContent = requests.length;
+
+      // Summary counts for the office manager
+      document.getElementById("countAll").textContent = requests.length;
+      STATUS_ORDER.forEach(s => {
+        document.getElementById("count" + s).textContent =
+          requests.filter(r => r.status === s).length;
+      });
+    }
+
+    // Change a request's status, with the double-booking check.
+    // Shared by the table dropdown (Draft 2) and the status modal (Draft 3).
+    function setStatus(req, newStatus) {
+      if (newStatus === "Confirmed" && req.provider !== "First available") {
+        const conflict = requests.find(r => r.id !== req.id && r.status === "Confirmed" &&
+          r.provider === req.provider && r.date === req.date && r.time === req.time);
+        if (conflict) {
+          return { ok: false, message:
+            `<i class="bi bi-calendar-x me-2"></i><strong>Double-booking prevented.</strong>
+             ${escapeHTML(req.provider)} already has request #${conflict.id}
+             (${escapeHTML(conflict.first)} ${escapeHTML(conflict.last)}) confirmed for
+             ${prettyDate(req.date)} at ${prettyTime(req.time)}. Call or email
+             ${escapeHTML(req.first)} ${escapeHTML(req.last)} to offer another time.` };
+        }
+      }
+      req.status = newStatus;
+      return { ok: true, message:
+        `<i class="bi bi-check-circle me-2"></i>Request #${req.id}
+         (${escapeHTML(req.first)} ${escapeHTML(req.last)}) marked <strong>${newStatus}</strong>.` };
+    }
+
+    // Staff change a request's status from the dropdown in each row
+    trackerBody.addEventListener("change", e => {
+      if (!e.target.classList.contains("status-select")) return;
+      const req = requests.find(r => r.id === Number(e.target.dataset.id));
+      const result = setStatus(req, e.target.value);
+      showTrackerMessage(result.ok ? "success" : "danger", result.message);
+      renderTracker();          // also resets the dropdown if the change was blocked
+      renderCalendar();         // slot holds may have changed
+    });
+
+    // ★ Draft 3: clicking (or pressing Enter on) a row opens the status modal
+    trackerBody.addEventListener("click", e => {
+      if (e.target.closest("select, a")) return;   // let the dropdown and email links work normally
+      const row = e.target.closest("tr[data-id]");
+      if (row) openStatusModal(Number(row.dataset.id));
+    });
+    trackerBody.addEventListener("keydown", e => {
+      if (e.key !== "Enter" || e.target.tagName !== "TR") return;
+      openStatusModal(Number(e.target.dataset.id));
+    });
+
+    searchInput.addEventListener("input", () => renderTracker());
+    statusFilter.addEventListener("change", () => renderTracker());
+    document.getElementById("clearFilters").addEventListener("click", () => {
+      searchInput.value = "";
+      statusFilter.value = "All";
+      renderTracker();
+    });
+
+    /* ============================================================
+       ★ DRAFT 3 FEATURE B: APPOINTMENT STATUS MODAL ★
+       Progress bar (Requested -> Confirmed -> Completed), one
+       "next step" button, and a reminder message preview.
+       ============================================================ */
+    const statusModalEl = document.getElementById("statusModal");
+    const statusModal = new bootstrap.Modal(statusModalEl);
+    const modalAlert = document.getElementById("modalAlert");
+    let modalRequestId = null;
+
+    const PROGRESS = {
+      Requested: { pct: 33,  bar: "bg-warning",
+        hint: "Next step: check the provider's schedule, then confirm the appointment and send the reminder." },
+      Confirmed: { pct: 66,  bar: "bg-primary",
+        hint: "Next step: send the reminder 1–2 days before the visit. Mark completed after the patient is seen." },
+      Completed: { pct: 100, bar: "bg-success",
+        hint: "This visit is complete. No further action needed." }
+    };
+
+    function openStatusModal(id) {
+      modalRequestId = id;
+      modalAlert.classList.add("d-none");
+      document.getElementById("chanText").checked = true;
+      renderStatusModal();
+      statusModal.show();
+    }
+
+    function renderStatusModal() {
+      const r = requests.find(x => x.id === modalRequestId);
+      if (!r) return;
+      const p = PROGRESS[r.status];
+
+      document.getElementById("statusModalTitle").textContent =
+        `Request #${r.id}: ${r.last}, ${r.first}`;
+
+      // Progress bar and step labels
+      const bar = document.getElementById("modalProgressBar");
+      bar.className = `progress-bar progress-bar-striped ${p.bar}`;
+      bar.style.width = p.pct + "%";
+      document.getElementById("modalProgress").setAttribute("aria-valuenow", p.pct);
+      document.querySelectorAll(".progress-steps .pstep").forEach(step => {
+        step.classList.toggle("done",
+          STATUS_ORDER.indexOf(step.dataset.step) <= STATUS_ORDER.indexOf(r.status));
+      });
+      document.getElementById("modalNextHint").innerHTML =
+        `<span class="badge ${STATUS_STYLES[r.status]} me-2">${r.status}</span>${p.hint}`;
+
+      // Details list
+      const rows = [
+        ["Patient", `${escapeHTML(r.first)} ${escapeHTML(r.last)} (${r.type} patient)`],
+        ["Date of birth", parseISODate(r.dob).toLocaleDateString("en-US")],
+        ["Phone", escapeHTML(r.phone)],
+        ["Email", escapeHTML(r.email)],
+        ["Reason", escapeHTML(r.reason) + (r.details ? ` – ${escapeHTML(r.details)}` : "")],
+        ["Provider", providerLabel(r)],
+        ["Appointment", `${prettyDate(r.date)} at ${prettyTime(r.time)}`]
+      ];
+      document.getElementById("modalDetails").innerHTML = rows.map(([k, v]) =>
+        `<dt class="col-sm-3 text-muted">${k}</dt><dd class="col-sm-9 mb-1">${v}</dd>`).join("");
+
+      // Footer buttons: one clear next action
+      const advance = document.getElementById("modalAdvance");
+      const back = document.getElementById("modalStepBack");
+      if (r.status === "Requested") {
+        advance.disabled = false;
+        advance.innerHTML = '<i class="bi bi-calendar-check me-1"></i>Confirm appointment';
+      } else if (r.status === "Confirmed") {
+        advance.disabled = false;
+        advance.innerHTML = '<i class="bi bi-clipboard2-check me-1"></i>Mark visit completed';
+      } else {
+        advance.disabled = true;
+        advance.innerHTML = '<i class="bi bi-check2-all me-1"></i>Visit completed';
+      }
+      back.disabled = r.status === "Requested";
+
+      renderReminder(r);
+    }
+
+    // Build the reminder message from the request details
+    function buildReminder(r, channel) {
+      const provider = r.provider === "First available" ? "one of our providers" : r.provider;
+      const when = `${prettyDate(r.date)} at ${prettyTime(r.time)}`;
+      const newPatientNote = r.type === "New"
+        ? "Because this is your first visit, please arrive 15 minutes early and bring your insurance card, photo ID, and a list of current medications."
+        : "Please arrive 10 minutes early and bring your insurance card.";
+
+      if (channel === "text") {
+        return `${CLINIC.name}: Hi ${r.first}, this is a reminder of your appointment with ${provider} on ${when}.
+
+${newPatientNote}
+
+Location: ${CLINIC.address}
+
+Reply C to confirm, or call ${CLINIC.phone} to reschedule. Please give 24 hours' notice to cancel.`;
+      }
+      return `Subject: Appointment reminder – ${when}
+
+Dear ${r.first} ${r.last},
+
+This is a friendly reminder of your upcoming appointment at ${CLINIC.name} Clinic.
+
+  Provider: ${provider}
+  Date and time: ${when}
+  Reason: ${r.reason}
+  Location: ${CLINIC.address}
+
+${newPatientNote}
+
+Need to change your appointment? Call us at ${CLINIC.phone} at least 24 hours ahead so another patient can use your time slot.
+
+We look forward to seeing you.
+Front Desk Team, ${CLINIC.name} Clinic`;
+    }
+
+    function selectedChannel() {
+      return document.querySelector('input[name="reminderChannel"]:checked').value;
+    }
+
+    function renderReminder(r) {
+      const channel = selectedChannel();
+      document.getElementById("reminderPreview").textContent = buildReminder(r, channel);
+
+      const sentBtn = document.getElementById("markReminderSent");
+      const status = document.getElementById("reminderStatus");
+      if (r.status === "Requested") {
+        sentBtn.disabled = true;
+        status.textContent = "Preview only. The reminder can be sent after the appointment is confirmed.";
+      } else if (r.status === "Completed") {
+        sentBtn.disabled = true;
+        status.textContent = r.reminderSent ? `${r.reminderSent}.` : "Visit is complete.";
+      } else {
+        sentBtn.disabled = !!r.reminderSent;
+        status.textContent = r.reminderSent ? `${r.reminderSent}.` : "Not sent yet.";
+      }
+    }
+
+    document.querySelectorAll('input[name="reminderChannel"]').forEach(radio =>
+      radio.addEventListener("change", () =>
+        renderReminder(requests.find(x => x.id === modalRequestId))));
+
+    function showModalMessage(ok, html) {
+      modalAlert.className = `alert py-2 small alert-${ok ? "success" : "danger"}`;
+      modalAlert.innerHTML = html;
+    }
+
+    // Move the request one step forward or back
+    function moveStep(direction) {
+      const r = requests.find(x => x.id === modalRequestId);
+      const next = STATUS_ORDER[STATUS_ORDER.indexOf(r.status) + direction];
+      if (!next) return;
+      const result = setStatus(r, next);
+      showModalMessage(result.ok, result.message +
+        (result.ok && next === "Confirmed" ? " The reminder below is ready to send." : ""));
+      renderStatusModal();
+      renderTracker();
+      renderCalendar();
+    }
+    document.getElementById("modalAdvance").addEventListener("click", () => moveStep(1));
+    document.getElementById("modalStepBack").addEventListener("click", () => moveStep(-1));
+
+    // Copy the reminder text (with a fallback if the clipboard isn't allowed)
+    document.getElementById("copyReminder").addEventListener("click", async () => {
+      const text = document.getElementById("reminderPreview").textContent;
+      const status = document.getElementById("reminderStatus");
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = "Message copied.";
+      } catch (err) {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById("reminderPreview"));
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        status.textContent = "Message selected. Press Ctrl+C (or Cmd+C) to copy.";
+      }
+    });
+
+    // Record that the reminder went out (shows a bell icon in the table)
+    document.getElementById("markReminderSent").addEventListener("click", () => {
+      const r = requests.find(x => x.id === modalRequestId);
+      const stamp = new Date().toLocaleString("en-US",
+        { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      r.reminderSent = `Sent by ${selectedChannel()} on ${stamp}`;
+      showModalMessage(true, `<i class="bi bi-bell-fill me-2"></i>Reminder recorded for ${escapeHTML(r.first)} ${escapeHTML(r.last)}.`);
+      renderStatusModal();
+      renderTracker();
+    });
+
+    /* ============================================================
+       DRAFT 2 FEATURE 1: REQUEST FORM VALIDATION AND SUBMISSION
+       Combines HTML5 rules (required, pattern, type="email") with
+       custom checks. Draft 3: date and time now come from the
+       booking calendar instead of a date picker and dropdown.
+       ============================================================ */
+    const form         = document.getElementById("requestForm");
+    const dobInput     = document.getElementById("dob");
+    const phoneInput   = document.getElementById("phone");
+    const emailInput   = document.getElementById("email");
+    const dateInput    = document.getElementById("prefDate");   // hidden, set by calendar
+    const timeInput    = document.getElementById("prefTime");   // hidden, set by calendar
+    const reasonSelect = document.getElementById("reason");
+    const providerSelect = document.getElementById("provider");
+    const detailsInput = document.getElementById("details");
+
+    // Limit the date-of-birth picker to a sensible range
+    dobInput.max = toISODate(todayLocal());
+    dobInput.min = toISODate(addDays(todayLocal(), -365 * 120));
+
+    // Auto-format phone numbers as the patient types: (970) 555-1234
+    phoneInput.addEventListener("input", () => {
+      const digits = phoneInput.value.replace(/\D/g, "").replace(/^1/, "").slice(0, 10);
+      let out = digits;
+      if (digits.length > 6)      out = `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+      else if (digits.length > 3) out = `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+      else if (digits.length > 0) out = `(${digits}`;
+      phoneInput.value = out;
+    });
+
+    // Show the new-patient reminder when "New patient" is chosen
+    document.querySelectorAll('input[name="patientType"]').forEach(radio =>
+      radio.addEventListener("change", () => {
+        document.getElementById("newPatientNote")
+          .classList.toggle("d-none", !document.getElementById("typeNew").checked);
+      }));
+
+    // Character counter for the details box
+    detailsInput.addEventListener("input", () => {
+      document.getElementById("detailsCount").textContent = detailsInput.value.length;
+    });
+
+    /* ============================================================
+       ★ DRAFT 3 FEATURE A: INTERACTIVE BOOKING CALENDAR ★
+       ============================================================ */
+    const calDays      = document.getElementById("calDays");
+    const slotList     = document.getElementById("slotList");
+    const slotHeading  = document.getElementById("slotHeading");
+    const slotSummary  = document.getElementById("slotSummary");
+    const calendarBox  = document.getElementById("calendarBox");
+    const slotFeedback = document.getElementById("slotFeedback");
+
+    const firstBookable = addDays(todayLocal(), 1);
+    const lastBookable  = addDays(todayLocal(), MAX_DAYS_AHEAD);
+    let calMonth = new Date(firstBookable.getFullYear(), firstBookable.getMonth(), 1);
+    let selectedDate = "";
+    let selectedTime = "";
+
+    function currentProviderChoice() {
+      return providerSelect.value || "First available";
+    }
+
+    function openSlotCount(iso) {
+      const choice = currentProviderChoice();
+      return slotsForDay(parseISODate(iso).getDay()).filter(t => isSlotOpen(choice, iso, t)).length;
+    }
+
+    // Draw the month grid
+    function renderCalendar() {
+      const y = calMonth.getFullYear(), m = calMonth.getMonth();
+      document.getElementById("calMonthLabel").textContent =
+        calMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+      // Only allow months that contain bookable days
+      document.getElementById("calPrev").disabled =
+        y === firstBookable.getFullYear() && m === firstBookable.getMonth();
+      document.getElementById("calNext").disabled =
+        y === lastBookable.getFullYear() && m === lastBookable.getMonth();
+
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      let html = "";
+      for (let i = 0; i < new Date(y, m, 1).getDay(); i++) html += '<div class="cal-blank"></div>';
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const d = new Date(y, m, day);
+        const iso = toISODate(d);
+        const bookable = isBookableDay(d);
+        const open = bookable ? openSlotCount(iso) : 0;
+        const isToday = iso === toISODate(todayLocal());
+
+        let note = "";
+        if (CLOSED_DATES.includes(iso)) note = "Holiday";
+        else if (bookable) note = open ? `${open} open` : "Full";
+
+        const classes = ["cal-day"];
+        if (isToday) classes.push("today");
+        if (bookable && !open) classes.push("full");
+        if (iso === selectedDate) classes.push("selected");
+
+        const label = `${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}: ` +
+          (bookable ? (open ? `${open} open times` : "fully booked") : "not available");
+
+        html += `<button type="button" class="${classes.join(" ")}" data-date="${iso}"
+                   ${bookable && open ? "" : "disabled"} aria-label="${label}"
+                   aria-pressed="${iso === selectedDate}">
+                   ${day}${note ? `<span class="open-count">${note}</span>` : ""}
+                 </button>`;
+      }
+      calDays.innerHTML = html;
+    }
+
+    // Draw the time slots for the selected day
+    function renderSlots() {
+      const choice = currentProviderChoice();
+      document.getElementById("slotProviderName").textContent = choice;
+
+      if (!selectedDate) {
+        slotHeading.textContent = "Select a day to see times";
+        slotList.innerHTML = '<p class="text-muted small mb-0"><i class="bi bi-hand-index me-1"></i>Click a day on the calendar.</p>';
+        return;
+      }
+
+      slotHeading.textContent = prettyDate(selectedDate);
+      slotList.innerHTML = slotsForDay(parseISODate(selectedDate).getDay()).map(t => {
+        const open = isSlotOpen(choice, selectedDate, t);
+        const picked = t === selectedTime;
+        const cls = !open ? "btn-light booked" : picked ? "picked" : "open";
+        return `<button type="button" class="btn btn-sm slot-btn ${cls}" data-time="${t}"
+                  ${open ? "" : "disabled"} aria-pressed="${picked}"
+                  aria-label="${prettyTime(t)} ${open ? (picked ? "selected" : "open") : "booked"}">
+                  ${prettyTime(t)}${!open ? '<span class="visually-hidden"> (booked)</span>' : ""}
+                </button>`;
+      }).join("");
+    }
+
+    function updateSlotSummary() {
+      if (selectedDate && selectedTime) {
+        const choice = currentProviderChoice();
+        const who = choice === "First available"
+          ? `${firstFreeProvider(selectedDate, selectedTime)} (first available)` : choice;
+        slotSummary.innerHTML = `<i class="bi bi-calendar-check me-1"></i>Selected:
+          <strong>${prettyDate(selectedDate)} at ${prettyTime(selectedTime)}</strong> with ${escapeHTML(who)}`;
+        slotSummary.classList.remove("d-none");
+      } else {
+        slotSummary.classList.add("d-none");
+      }
+    }
+
+    // Calendar validation: a day and a still-open slot must be chosen
+    function validateSlot() {
+      const ok = !!selectedDate && !!selectedTime &&
+                 isSlotOpen(currentProviderChoice(), selectedDate, selectedTime);
+      if (form.classList.contains("was-validated")) {
+        calendarBox.classList.toggle("is-invalid", !ok);
+        slotFeedback.classList.toggle("d-block", !ok);
+      }
+      return ok;
+    }
+
+    calDays.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-date]");
+      if (!btn || btn.disabled) return;
+      selectedDate = btn.dataset.date;
+      selectedTime = "";
+      dateInput.value = selectedDate;
+      timeInput.value = "";
+      renderCalendar();
+      renderSlots();
+      updateSlotSummary();
+      validateSlot();
+    });
+
+    slotList.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-time]");
+      if (!btn || btn.disabled) return;
+      selectedTime = btn.dataset.time;
+      timeInput.value = selectedTime;
+      renderSlots();
+      updateSlotSummary();
+      validateSlot();
+    });
+
+    document.getElementById("calPrev").addEventListener("click", () => {
+      calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1);
+      renderCalendar();
+    });
+    document.getElementById("calNext").addEventListener("click", () => {
+      calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1);
+      renderCalendar();
+    });
+
+    // Availability depends on the provider, so refresh when it changes
+    providerSelect.addEventListener("change", () => {
+      if (selectedDate && selectedTime && !isSlotOpen(currentProviderChoice(), selectedDate, selectedTime)) {
+        selectedTime = "";
+        timeInput.value = "";
+        slotSummary.innerHTML = '<i class="bi bi-info-circle me-1"></i>That time is booked for this provider. Please choose another open time.';
+        slotSummary.classList.remove("d-none");
+      } else {
+        updateSlotSummary();
+      }
+      renderCalendar();
+      renderSlots();
+      validateSlot();
+    });
+
+    // --- Custom validation rules (from Draft 2) ---
+
+    function validatePhone() {
+      const ok = /^\(\d{3}\) \d{3}-\d{4}$/.test(phoneInput.value) &&
+                 !/^\([01]/.test(phoneInput.value);   // US area codes don't start with 0 or 1
+      phoneInput.setCustomValidity(ok ? "" : "invalid");
+      return ok;
+    }
+
+    function validateEmail() {
+      // Stricter than the browser default: requires a dot in the domain
+      const ok = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(emailInput.value.trim());
+      emailInput.setCustomValidity(ok ? "" : "invalid");
+      return ok;
+    }
+
+    function validateDOB() {
+      const fb = document.getElementById("dobFeedback");
+      let msg = "";
+      if (!dobInput.value) msg = "Enter your date of birth.";
+      else {
+        const dob = parseISODate(dobInput.value);
+        if (dob > todayLocal()) msg = "Date of birth can't be in the future.";
+        else if (dob < addDays(todayLocal(), -365 * 120)) msg = "Please check the year of birth.";
+      }
+      fb.textContent = msg || "Enter a valid date of birth.";
+      dobInput.setCustomValidity(msg);
+      return !msg;
+    }
+
+    function validateDetails() {
+      // Details become required when the reason is "Other"
+      const needed = reasonSelect.value === "Other";
+      const ok = !needed || detailsInput.value.trim().length >= 10;
+      detailsInput.setCustomValidity(ok ? "" : "invalid");
+      return ok;
+    }
+
+    // Re-check custom rules live
+    [phoneInput, emailInput, dobInput, reasonSelect, detailsInput].forEach(el =>
+      el.addEventListener("input", runCustomChecks));
+    reasonSelect.addEventListener("change", runCustomChecks);
+
+    function runCustomChecks() {
+      validatePhone();
+      validateEmail();
+      validateDOB();
+      validateDetails();
+    }
+
+    // Handle submission
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      runCustomChecks();
+      form.classList.add("was-validated");
+      const slotOk = validateSlot();
+
+      if (!form.checkValidity() || !slotOk) {
+        // Move focus to the first problem so the patient can fix it
+        const firstInvalid = form.querySelector(":invalid");
+        if (firstInvalid) firstInvalid.focus();
+        else calendarBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      // "First available" is assigned to a provider who is free at that time,
+      // so the slot is held and can't be double-booked
+      const choice = currentProviderChoice();
+      const assigned = choice === "First available" ? firstFreeProvider(selectedDate, selectedTime) : choice;
+
+      // Build the request and add it to the tracker
+      const cap = s => s.trim().replace(/\b\w/g, c => c.toUpperCase());
+      const newReq = {
+        id: nextRequestNumber++,
+        first: cap(document.getElementById("firstName").value),
+        last: cap(document.getElementById("lastName").value),
+        dob: dobInput.value,
+        phone: phoneInput.value,
+        email: emailInput.value.trim().toLowerCase(),
+        type: form.querySelector('input[name="patientType"]:checked').value,
+        reason: reasonSelect.value,
+        details: detailsInput.value.trim(),
+        provider: assigned,
+        firstAvail: choice === "First available",
+        date: selectedDate,
+        time: selectedTime,
+        status: "Requested"
+      };
+      requests.push(newReq);
+
+      // Reset the tracker filters so staff can see the new row
+      searchInput.value = "";
+      statusFilter.value = "All";
+      renderTracker(newReq.id);
+
+      // Success confirmation for the patient
+      document.getElementById("successText").innerHTML =
+        `Thank you, <strong>${escapeHTML(newReq.first)}</strong>. Your request
+         <strong>#${newReq.id}</strong> for a <strong>${escapeHTML(newReq.reason.toLowerCase())}</strong>
+         with <strong>${escapeHTML(newReq.provider)}</strong> on
+         <strong>${prettyDate(newReq.date)} at ${prettyTime(newReq.time)}</strong>
+         has been sent to our front desk. This time is now held for you. We will confirm by phone at
+         ${escapeHTML(newReq.phone)} or email at ${escapeHTML(newReq.email)}.`;
+      const alertBox = document.getElementById("successAlert");
+      alertBox.classList.remove("d-none");
+      alertBox.focus();
+      alertBox.scrollIntoView({ behavior: "smooth", block: "center" });
+
+      resetForm();
+    });
+
+    // Clear the form and its validation styling.
+    // After a successful submit, keepSuccess leaves the confirmation visible;
+    // the "Clear Form" button hides it.
+    let keepSuccess = false;
+    function resetForm() {
+      keepSuccess = true;
+      form.reset();          // fires the "reset" event below
+    }
+    function cleanUpForm() {
+      form.classList.remove("was-validated");
+      document.getElementById("newPatientNote").classList.add("d-none");
+      document.getElementById("detailsCount").textContent = "0";
+      form.querySelectorAll("input, select, textarea").forEach(el => el.setCustomValidity(""));
+
+      // Clear the calendar selection (the just-booked slot now shows as booked)
+      selectedDate = "";
+      selectedTime = "";
+      dateInput.value = "";
+      timeInput.value = "";
+      calendarBox.classList.remove("is-invalid");
+      slotFeedback.classList.remove("d-block");
+      slotSummary.classList.add("d-none");
+      renderCalendar();
+      renderSlots();
+    }
+    form.addEventListener("reset", () => {
+      // Let the browser clear the fields first, then tidy up
+      setTimeout(() => {
+        cleanUpForm();
+        if (!keepSuccess) document.getElementById("successAlert").classList.add("d-none");
+        keepSuccess = false;
+      });
+    });
+
+    /* ============================================================
+       GENERAL PAGE BEHAVIOR (from Draft 1)
+       ============================================================ */
+
+    // Close the collapsed mobile menu after a nav link is tapped
+    document.querySelectorAll("#mainNav .nav-link").forEach(link => {
+      link.addEventListener("click", () => {
+        const menu = document.getElementById("mainNav");
+        if (menu.classList.contains("show")) {
+          bootstrap.Collapse.getOrCreateInstance(menu).hide();
+        }
+      });
+    });
+
+    // Footer year
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // Start-up
+    updatePhoneStatus();
+    setInterval(updatePhoneStatus, 60000);
+    renderTracker();
+    renderCalendar();
+    renderSlots();
+  </script>
+</body>
+</html>
